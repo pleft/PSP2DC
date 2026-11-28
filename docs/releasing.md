@@ -29,6 +29,7 @@ One file, `PSP2DC-X.Y.Z.zip`, and its SHA-256:
 4. **The draft's zip tried on hardware,** since CI's builds are not the files that were tried before: the `.uf2` flashed, the PSP application installed (`scripts/install-psp.sh <the zip's psp/PSP/GAME/PSP2DC>`), a game played, a save made and kept, and the companion's test disc run to its end. Settings > Details says `PSP2DC X.Y.Z`.
 5. **`git tag vX.Y.Z && git push origin vX.Y.Z`:** the tag's run builds again, replaces the draft's files and publishes the Release.
 6. **Checked:** `gh release view vX.Y.Z --json isDraft,assets` (not a draft, two files); the zip's SHA-256 is the one beside it.
+7. **kos-ports, when the library changed** (`dreamcast/libpsp2dc` or `protocol/`): `PORTVERSION` and `GIT_TAG` set to the release in `dreamcast/kos-ports/libpsp2dc/Makefile`, and the same two lines proposed to the kos-ports repository, whose port fetches the tag it names. A release of the firmware or the PSP application alone needs nothing there.
 
 A draft that is not wanted: `gh release delete vX.Y.Z` (a draft has no tag until it is published).
 
