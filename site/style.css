@@ -91,6 +91,7 @@ section.wrap { padding-top: 56px; }
 .below img { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); }
 .below figcaption { color: var(--muted); font-size: .88rem; margin-top: 6px; }
 .below .strip { margin-top: 18px; }
+.below .video { margin-top: 18px; }
 .tag { display: inline-block; font-size: .8rem; font-weight: 600; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 2px 10px; margin: 0 0 12px; }
 
 /* how it works: the three devices in a row, and what travels between them */

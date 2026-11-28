@@ -250,6 +250,10 @@ card (`NAME-dc`) and nothing is written over.
 With no PSP connected, the Dreamcast sees no memory card: the card lives on
 the PSP.
 
+Saves on an original VMU are copied to the PSP with the Dreamcast's own file
+manager, from the VMU to PSP2DC's card:
+[▶ a video of it](https://youtu.be/keeu3_OS2Uw), on a real Dreamcast.
+
 ## Repository layout
 
 | Path | Contents |
