@@ -54,6 +54,10 @@ and the demo game's dashboard on the PSP. For developers:
 [the library's guide](dreamcast/libpsp2dc/README.md) and
 [a tutorial in seven steps](dreamcast/tutorial/README.md).
 
+A game that uses it: [Doom 64 for Dreamcast](https://github.com/pleft/doom64-dc/tree/psp2dc)
+with its automap and status bar on the PSP.
+[▶ A video of it](https://youtu.be/5MKCV_atgZA), on a real Dreamcast.
+
 The full design notes, test records and history are in
 [docs/psp2dc.md](docs/psp2dc.md).
 
