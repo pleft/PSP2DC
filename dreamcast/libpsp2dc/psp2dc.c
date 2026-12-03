@@ -382,7 +382,7 @@ static int rows_send(int type, uint8_t *head, int head_len, int at, int count, i
     uint8_t d[PSP2DC_RECORD_MAX];
     int done = 0;
     while (done < rows) {
-        int fit = (PSP2DC_RECORD_MAX - head_len) / row, room = (psp2dc_room() - RESERVE - 3 - head_len) / row, n, j;
+        int fit = (PSP2DC_RECORD_MAX - 3 - head_len) / row, room = (psp2dc_room() - RESERVE - 3 - head_len) / row, n, j;
         n = rows - done < fit ? rows - done : fit;
         if (n > room) n = room;
         if (n <= 0) break;
@@ -631,7 +631,7 @@ int psp2dc_draw_bitmap(int id, int x, int y, int w, int h, int format, const voi
     int row;
     if (!region_ok(id) || w < 1 || h < 1 || format < 0 || format > PSP2DC_FMT_565) return -1;
     row = PSP2DC_FMT_ROW(format, w);
-    if (row > PSP2DC_RECORD_MAX - (int)sizeof(head)) return -1;
+    if (row > PSP2DC_RECORD_MAX - 3 - (int)sizeof(head)) return -1;
     if (!live() || reset_due) return live() ? 0 : -2;
     memcpy(head, &r, sizeof(r));
     head[sizeof(r)] = (uint8_t)format;
@@ -641,7 +641,7 @@ int psp2dc_draw_bitmap(int id, int x, int y, int w, int h, int format, const voi
 int psp2dc_sprite_create(int id, int w, int h, int format, const void *pixels, int stride)
 {
     if (id < 0 || id >= PSP2DC_SPRITES || w < 1 || h < 1 || w > 1024 || h > 1024 || format < 0 || format > PSP2DC_FMT_565 ||
-        !pixels || PSP2DC_FMT_ROW(format, w) > PSP2DC_RECORD_MAX - (int)sizeof(Psp2dcCompSprite)) return -1;
+        !pixels || PSP2DC_FMT_ROW(format, w) > PSP2DC_RECORD_MAX - 3 - (int)sizeof(Psp2dcCompSprite)) return -1;
     sprites[id].pixels = pixels;
     sprites[id].w = (uint16_t)w; sprites[id].h = (uint16_t)h; sprites[id].stride = (uint16_t)stride;
     sprites[id].format = (uint8_t)format;
