@@ -373,10 +373,11 @@ static int palette_send(int id, int first, int n)
     memcpy(d + 2, &palettes[id][first], 2 * n);
     return psp2dc_record(PSP2DC_REC_PALETTE, d, 2 + 2 * n);
 }
-/* rows of a picture as records of `type` (BLIT or SPRITE: its header is `head`, whose two
- * bytes at `at` are the first row of each piece, and its count of rows at `count` when
- * there is one), as many as fit while the queue keeps its reserve. How many rows went. */
-static int rows_send(int type, uint8_t *head, int head_len, int at, int count, int y0,
+/* rows of a picture as records of `type` (BLIT, BLIT_SCALED or SPRITE: its header is `head`,
+ * whose two bytes at `at` are the first row of each piece, y0 + step for each row before it,
+ * and its count of rows at `count` when there is one), as many as fit while the queue keeps
+ * its reserve. How many rows went. */
+static int rows_send(int type, uint8_t *head, int head_len, int at, int count, int y0, int step,
                      const uint8_t *pixels, int stride, int row, int rows)
 {
     uint8_t d[PSP2DC_RECORD_MAX];
@@ -386,7 +387,7 @@ static int rows_send(int type, uint8_t *head, int head_len, int at, int count, i
         n = rows - done < fit ? rows - done : fit;
         if (n > room) n = room;
         if (n <= 0) break;
-        head[at] = (uint8_t)(y0 + done); head[at + 1] = (uint8_t)((y0 + done) >> 8);
+        head[at] = (uint8_t)(y0 + done * step); head[at + 1] = (uint8_t)((y0 + done * step) >> 8);
         if (count >= 0) { head[count] = (uint8_t)n; head[count + 1] = (uint8_t)(n >> 8); }
         memcpy(d, head, head_len);
         for (j = 0; j < n; j++) memcpy(d + head_len + j * row, pixels + (size_t)(done + j) * stride, row);
@@ -401,7 +402,7 @@ static int sprite_send(int id)
     Psp2dcCompSprite h;
     int row = PSP2DC_FMT_ROW(sprites[id].format, sprites[id].w);
     h.id = (uint8_t)id; h.format = sprites[id].format; h.w = sprites[id].w; h.h = sprites[id].h; h.y = 0;
-    sprites[id].sent += rows_send(PSP2DC_REC_SPRITE, (uint8_t *)&h, sizeof(h), 6, -1, sprites[id].sent,
+    sprites[id].sent += rows_send(PSP2DC_REC_SPRITE, (uint8_t *)&h, sizeof(h), 6, -1, sprites[id].sent, 1,
                                   sprites[id].pixels + (size_t)sprites[id].sent * sprites[id].stride,
                                   sprites[id].stride, row, sprites[id].h - sprites[id].sent);
     return sprites[id].sent == sprites[id].h ? 0 : -1;
@@ -636,7 +637,26 @@ int psp2dc_draw_bitmap(int id, int x, int y, int w, int h, int format, const voi
     memcpy(head, &r, sizeof(r));
     head[sizeof(r)] = (uint8_t)format;
     /* each piece: its own y (2 bytes at 3 in the rectangle) and its rows (the rectangle's h, at 7) */
-    return rows_send(PSP2DC_REC_BLIT, head, sizeof(head), 3, 7, y, pixels, stride, row, h);
+    return rows_send(PSP2DC_REC_BLIT, head, sizeof(head), 3, 7, y, 1, pixels, stride, row, h);
+}
+int psp2dc_draw_bitmap_scaled(int id, int x, int y, int w, int h, int format, const void *pixels, int stride, int scale)
+{
+    uint8_t head[sizeof(Psp2dcCompRect) + 2];
+    Psp2dcCompRect r = rect(id, x, y, w, 0);
+    int row;
+    if (scale == 1) return psp2dc_draw_bitmap(id, x, y, w, h, format, pixels, stride);
+    if (!region_ok(id) || w < 1 || h < 1 || format < 0 || format > PSP2DC_FMT_565 || scale < 1 || scale > PSP2DC_SCALE_MAX)
+        return -1;
+    row = PSP2DC_FMT_ROW(format, w);
+    if (row > PSP2DC_RECORD_MAX - 3 - (int)sizeof(head)) return -1;
+    if (!live()) return -2;
+    if (reset_due || !caps_have) return 0;       /* (the PSP has not yet said what it can) */
+    if (caps.level < 6) return PSP2DC_NOT_SUPPORTED;
+    memcpy(head, &r, sizeof(r));
+    head[sizeof(r)] = (uint8_t)format;
+    head[sizeof(r) + 1] = (uint8_t)scale;
+    /* each piece: its own y, scale pixels down for each row before it, and its rows */
+    return rows_send(PSP2DC_REC_BLIT_SCALED, head, sizeof(head), 3, 7, y, scale, pixels, stride, row, h);
 }
 int psp2dc_sprite_create(int id, int w, int h, int format, const void *pixels, int stride)
 {

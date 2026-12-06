@@ -21,7 +21,7 @@
 /* The library's version (README.md). MAJOR changes only when a program written for it would
  * have to change; MINOR with what is added. */
 #define PSP2DC_LIB_MAJOR 1
-#define PSP2DC_LIB_MINOR 0
+#define PSP2DC_LIB_MINOR 1
 
 #define PSP2DC_RECORD_MAX 1000   /* a record's data, at most */
 
@@ -115,6 +115,15 @@ int  psp2dc_region_palette(int region, int first, int count, const uint16_t *rgb
  * many went (go on with the rest next frame), or -1 for what cannot be, -2
  * without a PSP. Room is left in the queue, so widgets are never held up. */
 int  psp2dc_draw_bitmap(int region, int x, int y, int w, int h, int format, const void *pixels, int stride);
+/* The same, enlarged on the PSP: each pixel drawn scale x scale (1 to 8), so a w x h picture
+ * covers w * scale x h * scale of the region from x, y on, clipped as any drawing. Only the
+ * picture's own rows are sent. As psp2dc_draw_bitmap, and 0 also while the PSP has not yet
+ * said what it can (shortly after each new session); PSP2DC_NOT_SUPPORTED from a PSP whose
+ * CAPS level is under 6: draw the picture at its full size with psp2dc_draw_bitmap instead.
+ * Scale 1 is psp2dc_draw_bitmap, with any PSP. */
+int  psp2dc_draw_bitmap_scaled(int region, int x, int y, int w, int h, int format, const void *pixels, int stride,
+                               int scale);
+#define PSP2DC_NOT_SUPPORTED -3                  /* the PSP's application is older than the call */
 /* A sprite: a picture the PSP keeps and draws by its id (0 to 63). The
  * pixels are not copied: they must stay where they are. psp2dc_update()
  * sends them a little at a time, and again when the PSP starts over;
@@ -129,7 +138,8 @@ int  psp2dc_draw_sprite(int region, int id, int x, int y, int key);
  * 1 and the answer, or 0 (not yet, or a PSP whose application is older than
  * the screen: then nothing above shows). */
 typedef struct {
-    int level;                    /* 2: widgets and regions; 3: pictures too; 4: files too; 5: focus too */
+    int level;                    /* 2: widgets and regions; 3: pictures too; 4: files too; 5: focus too;
+                                   * 6: pictures enlarged too */
     int width, height;            /* the screen */
     int widgets, regions;         /* how many of each */
     int region_pixels;            /* all regions together, at most */

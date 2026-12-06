@@ -1,6 +1,6 @@
 # libpsp2dc
 
-A KallistiOS library for Dreamcast programs that use a PSP as a second screen through the PSP2DC adapter: text, widgets, drawing and pictures on the PSP's 480 × 272 screen, the PSP's buttons, and files on its Memory Stick. Version 1.0 (`PSP2DC_LIB_MAJOR`, `PSP2DC_LIB_MINOR` in `psp2dc.h`).
+A KallistiOS library for Dreamcast programs that use a PSP as a second screen through the PSP2DC adapter: text, widgets, drawing and pictures on the PSP's 480 × 272 screen, the PSP's buttons, and files on its Memory Stick. Version 1.1 (`PSP2DC_LIB_MAJOR`, `PSP2DC_LIB_MINOR` in `psp2dc.h`).
 
 What it needs at the other end: the PSP2DC adapter on a controller port, with the PSP2DC application running on a PSP connected to it. Without them the library keeps looking, quietly, and the program runs as it would anyway. How the parts work together is in [the companion's design](../../docs/psp2dc-companion.md).
 
@@ -45,7 +45,7 @@ The PSP can be unplugged, its application started again, its link reset. Each ti
 | Kind | Returns |
 |---|---|
 | Widgets, focus, palettes kept | 0, or -1 for a wrong id or value. They never fail for want of room: `psp2dc_update()` sends them when it can |
-| Records, drawing, bitmaps | 0 (queued); -1 when the queue is full (try again next frame) or the thing does not exist; -2 without a PSP |
+| Records, drawing, bitmaps | 0 (queued); -1 when the queue is full (try again next frame) or the thing does not exist; -2 without a PSP; `PSP2DC_NOT_SUPPORTED` (-3) from a PSP application too old for the call |
 | File operations (starting one) | 0 started; -1 not now (another is going, or the PSP has just come); -2 cannot be (no PSP, no files on it, a name not allowed) |
 
 ## The parts
@@ -58,7 +58,7 @@ The PSP can be unplugged, its application started again, its link reset. Each ti
 
 **Regions** (`psp2dc_region_create`, `psp2dc_draw_rect`, `_draw_line`, `_draw_text`, `psp2dc_region_clip`, `psp2dc_present`): up to 4 rectangles of pixels under the widgets, drawn into and shown at `psp2dc_present`. The PSP keeps the pixels: draw only what changes.
 
-**Pictures** (`psp2dc_region_palette`, `psp2dc_draw_bitmap`, `psp2dc_sprite_create`, `psp2dc_sprite_ready`, `psp2dc_draw_sprite`): 1, 4 or 8 bits a pixel with a palette, or RGB565. A bitmap is drawn into a region in pieces, as the queue takes them. A sprite is sent once, a little each frame, and then drawn anywhere for 12 bytes: tiles, icons, markers. `dreamcast/tools/psp2dc-image.py picture.png name > name.h` turns a PNG into pixels and a palette in the smallest format its colours fit.
+**Pictures** (`psp2dc_region_palette`, `psp2dc_draw_bitmap`, `psp2dc_draw_bitmap_scaled`, `psp2dc_sprite_create`, `psp2dc_sprite_ready`, `psp2dc_draw_sprite`): 1, 4 or 8 bits a pixel with a palette, or RGB565. A bitmap is drawn into a region in pieces, as the queue takes them. `psp2dc_draw_bitmap_scaled` sends a small picture and the PSP draws it enlarged, each pixel 1 to 8 times as wide and high: a picture at three times its size for a ninth of the bytes. A PSP application older than level 6 answers it `PSP2DC_NOT_SUPPORTED`; send the picture at its full size with `psp2dc_draw_bitmap` then. A sprite is sent once, a little each frame, and then drawn anywhere for 12 bytes: tiles, icons, markers. `dreamcast/tools/psp2dc-image.py picture.png name > name.h` turns a PNG into pixels and a palette in the smallest format its colours fit.
 
 **Files** (`psp2dc_files`, `psp2dc_file_write`, `_read`, `_size`, `_delete`, `_list`, `psp2dc_files_free`, `psp2dc_file_status`): the program's own files in `ms0:/PSP2DC/games/<folder>/` on the Memory Stick. One operation at a time: start it, then ask `psp2dc_file_status()` each frame. A write replaces a file only once all of it arrived, so a file is its old self or its new self whenever the PSP goes. The buffer handed over must stay where it is until the operation ends.
 
@@ -88,8 +88,9 @@ The PSP says its level in CAPS; the adapter its protocol in its HELLO (`psp2dc_v
 | 3 | pictures |
 | 4 | files |
 | 5 | input focus |
+| 6 | pictures enlarged (`psp2dc_draw_bitmap_scaled`; library 1.1) |
 
-An older PSP application ignores what it does not know: nothing shows, file operations cannot start (-2), focus does nothing. Adapter protocol 7 works; protocol 8 also sends again a reply that was lost on the bus, so nothing the PSP sends is lost with it.
+An older PSP application ignores what it does not know: nothing shows, file operations cannot start (-2), focus does nothing, an enlarged picture is refused (-3). Adapter protocol 7 works; protocol 8 also sends again a reply that was lost on the bus, so nothing the PSP sends is lost with it.
 
 ## Learning it, and trying without the hardware
 

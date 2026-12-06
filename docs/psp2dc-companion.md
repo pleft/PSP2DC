@@ -1195,9 +1195,20 @@ A **driver inside KallistiOS** (its Maple drivers are each a function code, atta
 
 Three numbers, each with its own meaning (`dreamcast/libpsp2dc/README.md`, Compatibility):
 
-- **The library's** (`PSP2DC_LIB_MAJOR`, `_MINOR`; 1.0): MAJOR changes only when a program written for it would have to change.
-- **The PSP application's level** (CAPS; 5 now): what it can show and do. A program asks, and does without what is not there.
+- **The library's** (`PSP2DC_LIB_MAJOR`, `_MINOR`; 1.1): MAJOR changes only when a program written for it would have to change.
+- **The PSP application's level** (CAPS; 6 now): what it can show and do. A program asks, and does without what is not there.
 - **The adapter's protocol** (HELLO; 8 now): the library uses what it adds only with an adapter that says it.
 
 A new library works with older PSP applications and adapters, and an old program with newer ones: nothing is taken away, only added.
 
+---
+
+## Appendix H. Enlarged Pictures (6 December 2026)
+
+The PSP draws a bitmap enlarged by a whole factor, so a program sends the small picture and not the large one. A map drawn at the game's own resolution and shown three times as large on the PSP is a ninth of the bytes: 1-bit, 96 × 64 pixels is 768 bytes a picture instead of 6 912.
+
+- **Record:** BLIT_SCALED 0x2A: region, x, y, w, h, format, scale (1 to 8, `PSP2DC_SCALE_MAX`), then h rows of w pixels. As BLIT (D.2), each pixel drawn as a square of scale × scale pixels from x, y on, the nearest neighbour: the w × h picture covers w × scale by h × scale of the region. The formats, the palette and the clipping (the region's edges and its clip rectangle) are BLIT's. A picture longer than a record goes in pieces, each with its own y: the first's plus scale for every row before it.
+- **CAPS says level 6.** An older PSP application ignores the record, as it ignores every type it does not know (`companion.c`, `record`): checked by feeding the 1.0.1 application's `companion.c` a REGION, a BLIT_SCALED, a FILL and a PRESENT: four records, none counted bad, the FILL drawn and nothing else.
+- **The library:** `psp2dc_draw_bitmap_scaled(region, x, y, w, h, format, pixels, stride, scale)`, which returns as `psp2dc_draw_bitmap` does (the rows queued now), and also 0 while the PSP has not yet said what it can, shortly after each new session. A PSP whose level is under 6 makes it return `PSP2DC_NOT_SUPPORTED` (-3) and send nothing: the program then sends the picture at its full size with `psp2dc_draw_bitmap`. Scale 1 is sent as a plain BLIT, which every PSP with pictures draws. The library is 1.1.
+- **Checked on the computer:** a `pictures-scaled` case in the library's test (20 in all, all pass). Two regions side by side, the left drawn with the new call, the right with the same picture enlarged by the test and sent at its full size; both must match each other and a model, pixel for pixel. 1-bit and 8-bit at scales 1, 2 and 3; 8-bit 100 × 60 at 2 (seven records); over each edge of the region; cut by a clip rectangle; 4-bit at 5 and RGB565 at 4; the record itself at scale 1; scales 0 and 9 refused by the library and counted bad by the PSP; a PSP whose CAPS say level 5 (`sim_psp_level`, `PSP2DC_SIM_LEVEL` in Flycast) answered `PSP2DC_NOT_SUPPORTED`, with nothing sent. The test fails when the pieces' y does not step by the scale. Also in Flycast with a small KallistiOS program: both halves of the simulated PSP's screen identical, and the same with the PSP at level 5 and the program falling back.
+- **Not checked:** the PSP application drawing it on a PSP, and its time there (a picture at scale 8 is 64 pixels written for each one sent).

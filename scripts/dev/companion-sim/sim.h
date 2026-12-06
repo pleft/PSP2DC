@@ -33,6 +33,7 @@ void sim_usb_fail(void);              /* the next transfer to the PSP is lost */
 /* The PSP: on the adapter or not, its buttons, its companion page. */
 void sim_psp_plug(int in);
 void sim_psp_buttons(unsigned buttons);
+void sim_psp_level(int n);            /* its CAPS say level n, as an older application's (0: its own) */
 const void *sim_psp_page(void);       /* a Comp (psp/app/companion.h) */
 void sim_psp_print(FILE *f);
 void sim_adapter_stats(uint32_t out[4]);   /* commands, "again" answers, bytes in, bytes out */
@@ -63,7 +64,8 @@ void sim_psp_up_budget(unsigned bytes);
  *   PSP2DC_SIM_NO_PSP=1     no PSP on the adapter
  *   PSP2DC_SIM_MAX_WORDS=n  commands longer than n words go unanswered (127: the receiver before its fix)
  *   PSP2DC_SIM_FILES=dir    the PSP's Memory Stick for files (sim_files_root)
- *   PSP2DC_SIM_UP=n         bytes the PSP sends the adapter in an exchange, at most (sim_psp_up_budget) */
+ *   PSP2DC_SIM_UP=n         bytes the PSP sends the adapter in an exchange, at most (sim_psp_up_budget)
+ *   PSP2DC_SIM_LEVEL=n      the level its CAPS say (sim_psp_level) */
 int  sim_emulator(const uint8_t *in, int in_bytes, uint8_t *out, int *out_bytes);
 
 #endif

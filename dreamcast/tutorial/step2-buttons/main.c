@@ -87,6 +87,7 @@ int main(int argc, char **argv)
          *   level 3  pictures (step 5)
          *   level 4  files (step 7)
          *   level 5  taking buttons (step 6)
+         *   level 6  pictures enlarged by the PSP (psp2dc_draw_bitmap_scaled)
          * It returns 0 until the answer has come, and for ever with a PSP application too
          * old to answer. You do not have to ask: a PSP ignores what it does not know. Ask
          * when you want to tell the player to update, or to lay things out for the size. */

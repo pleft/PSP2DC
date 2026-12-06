@@ -40,7 +40,7 @@ run step2-buttons 100-105:pX 120-125:pX 140-145:pX 380-400:pL
 check step2-buttons "X pressed 3 times"
 check step2-buttons " 2 |X pressed 3 times"
 check step2-buttons "held: L"
-check step2-buttons "PSP: level 5, screen 480x272"
+check step2-buttons "PSP: level 6, screen 480x272"
 
 # 3: the trigger full (the bar red), A held, the list's mark down twice, the light removed
 PICTURE=1 run step3-dashboard 100-400:RTRIG 100-400:A 150:DOWN 170:DOWN 200:START

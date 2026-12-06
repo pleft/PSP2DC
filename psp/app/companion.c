@@ -124,15 +124,23 @@ static unsigned colour_of(const CompRegion *r, int format, unsigned v)
     c[0] = (unsigned char)v; c[1] = (unsigned char)(v >> 8);
     return rgb(c);
 }
-static void region_blit(CompRegion *r, int x, int y, int w, int h, int format, const unsigned char *d)
+/* rows of pixels into a region, each pixel drawn scale x scale (BLIT: 1) */
+static void region_blit(CompRegion *r, int x, int y, int w, int h, int format, const unsigned char *d, int scale)
 {
-    int row = PSP2DC_FMT_ROW(format, w), i, j;
-    for (j = 0; j < h; j++, d += row) {
-        if (y + j < r->cy0 || y + j >= r->cy1) continue;
-        for (i = 0; i < w; i++)
-            if (x + i >= r->cx0 && x + i < r->cx1)
-                r->back[(y + j) * r->w + x + i] = colour_of(r, format, pixel_in(d, format, i));
-    }
+    int row = PSP2DC_FMT_ROW(format, w), i, j, k, m;
+    for (j = 0; j < h; j++, d += row)
+        for (k = 0; k < scale; k++) {
+            int ty = y + j * scale + k;
+            if (ty < r->cy0 || ty >= r->cy1) continue;
+            for (i = 0; i < w; i++) {
+                int tx = x + i * scale;
+                unsigned c;
+                if (tx + scale <= r->cx0 || tx >= r->cx1) continue;
+                c = colour_of(r, format, pixel_in(d, format, i));
+                for (m = 0; m < scale; m++)
+                    if (tx + m >= r->cx0 && tx + m < r->cx1) r->back[ty * r->w + tx + m] = c;
+            }
+        }
 }
 /* rows of a sprite; 1 when they made sense */
 static int sprite_rows(const unsigned char *d, int len)
@@ -277,7 +285,12 @@ static int screen_record(int type, const unsigned char *d, int len)
             int w = (unsigned short)rd16(d + 5), h = (unsigned short)rd16(d + 7), format = d[9];
             if (format > PSP2DC_FMT_565 || w > PSP2DC_COMP_DATA_MAX || h > PSP2DC_COMP_DATA_MAX ||
                 len < 10 + PSP2DC_FMT_ROW(format, w) * h) return 0;
-            region_blit(r, rd16(d + 1), rd16(d + 3), w, h, format, d + 10);
+            region_blit(r, rd16(d + 1), rd16(d + 3), w, h, format, d + 10, 1);
+        } else if (type == PSP2DC_REC_BLIT_SCALED) {
+            int w = (unsigned short)rd16(d + 5), h = (unsigned short)rd16(d + 7), format = d[9], scale = d[10];
+            if (format > PSP2DC_FMT_565 || scale < 1 || scale > PSP2DC_SCALE_MAX || w > PSP2DC_COMP_DATA_MAX ||
+                h > PSP2DC_COMP_DATA_MAX || len < 11 + PSP2DC_FMT_ROW(format, w) * h) return 0;
+            region_blit(r, rd16(d + 1), rd16(d + 3), w, h, format, d + 11, scale);
         } else if (type == PSP2DC_REC_FILL) {
             region_fill(r, rd16(d + 1), rd16(d + 3), (unsigned short)rd16(d + 5), (unsigned short)rd16(d + 7), rgb(d + 9));
         } else {
@@ -328,7 +341,7 @@ static void record(int type, const unsigned char *d, int len)
     } else if (type == PSP2DC_REC_FOCUS && len >= 4) {
         g_comp.focus = (d[0] | d[1] << 8 | d[2] << 16 | (unsigned)d[3] << 24) & PSP2DC_FOCUS_ALLOWED;
     } else if (type == PSP2DC_REC_RESET || (type >= PSP2DC_REC_WIDGET && type <= PSP2DC_REC_NOTIFY) ||
-               (type >= PSP2DC_REC_REGION && type <= PSP2DC_REC_DRAWSPRITE)) {
+               (type >= PSP2DC_REC_REGION && type <= PSP2DC_REC_BLIT_SCALED)) {
         if (!screen_record(type, d, len)) g_comp.screen_bad++;
     } else if (type >= PSP2DC_REC_FOLDER && type <= PSP2DC_REC_LIST) {
         comp_files_record(type, d, len);   /* (done on a thread of its own: comp_files.h) */
@@ -360,7 +373,7 @@ int comp_event_take(unsigned char out[PSP2DC_COMP_EVENT_MAX])
     if (caps_asked) {
         Psp2dcCompCaps c;
         memset(&c, 0, sizeof(c));
-        c.level = 5;
+        c.level = 6;
         c.widgets = PSP2DC_WIDGETS;
         c.regions = PSP2DC_REGIONS;
         c.text_max = PSP2DC_WIDGET_TEXT_MAX;

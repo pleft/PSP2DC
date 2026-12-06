@@ -417,7 +417,7 @@ static void screen(void)
     sim_psp_plug(1);
     screen_frames(30);
     CHECK(psp2dc_psp() && psp->screen);
-    CHECK(psp2dc_get_caps(&caps) && caps.level == 5 && caps.width == 480 && caps.height == 272);
+    CHECK(psp2dc_get_caps(&caps) && caps.level == 6 && caps.width == 480 && caps.height == 272);
     CHECK(caps.files_max == PSP2DC_FILES_MAX);
     CHECK(caps.formats == 0xF && caps.sprites == PSP2DC_SPRITES && caps.sprite_bytes == PSP2DC_SPRITE_BYTES);
     CHECK(caps.widgets == PSP2DC_WIDGETS && caps.regions == PSP2DC_REGIONS && caps.widget_types == 0x1F);
@@ -670,6 +670,152 @@ static void pictures_faults(void)
     }
     printf("    %u vblanks, %d screen starts, %u \"again\", %u + %u lost\n", vblanks, restarts, agains, lost_requests,
            lost_replies);
+}
+
+/* ---- pictures enlarged on the PSP ---- */
+/* Two regions side by side: region 0 is drawn with psp2dc_draw_bitmap_scaled, region 1 with the
+ * same picture enlarged here and sent at its full size by psp2dc_draw_bitmap. They must match
+ * pixel for pixel, and match a model of the enlarged picture kept here. */
+#define SW 240
+#define SH 272
+static unsigned scaled_model[SW * SH];
+static uint8_t big_pic[SW * SH * 2];
+static uint32_t scaled_sent, plain_sent;   /* bytes each way took */
+
+static void until_idle(void)
+{
+    int i;
+    for (i = 0; i < 2000 && !psp2dc_idle(); i++) { vblank(); psp2dc_update(); }
+    for (i = 0; i < 10; i++) { vblank(); psp2dc_update(); }
+}
+/* the picture drawn both ways and compared; clip: a clip rectangle (x, y, w, h) or NULL */
+static void scaled_case(int format, int w, int h, int x, int y, int scale, const int *clip, uint8_t *pic)
+{
+    int row = PSP2DC_FMT_ROW(format, w), brow = PSP2DC_FMT_ROW(format, w * scale), i, j, k, rows, n, bad = 0, lit = 0;
+    int cx0 = clip ? clip[0] : 0, cy0 = clip ? clip[1] : 0, cx1 = clip ? clip[0] + clip[2] : SW, cy1 = clip ? clip[1] + clip[3] : SH;
+    psp2dc_stats_t a, b;
+    if (cx0 < 0) cx0 = 0;
+    if (cy0 < 0) cy0 = 0;
+    if (cx1 > SW) cx1 = SW;
+    if (cy1 > SH) cy1 = SH;
+    for (k = 0; k < 2; k++) {
+        CHECK(psp2dc_region_clip(k, 0, 0, SW, SH) == 0 && psp2dc_draw_rect(k, 0, 0, SW, SH, 0x0841) == 0);
+        if (clip) CHECK(psp2dc_region_clip(k, clip[0], clip[1], clip[2], clip[3]) == 0);
+    }
+    until_idle();
+    /* the enlarged copy, and the model */
+    memset(big_pic, 0, sizeof(big_pic));
+    for (i = 0; i < SW * SH; i++) scaled_model[i] = abgr(0x0841);
+    for (j = 0; j < h * scale; j++)
+        for (i = 0; i < w * scale; i++) {
+            unsigned v;
+            const uint8_t *s = pic + (j / scale) * row;
+            uint8_t *d = big_pic + j * brow;
+            int si = i / scale;
+            v = format == 0 ? (s[si >> 3] >> (7 - (si & 7))) & 1u : format == 1 ? (s[si >> 1] >> (si & 1 ? 0 : 4)) & 15u
+              : format == 2 ? s[si] : (unsigned)(s[2 * si] | s[2 * si + 1] << 8);
+            if (format == 0) d[i >> 3] |= (uint8_t)(v << (7 - (i & 7)));
+            else if (format == 1) d[i >> 1] |= (uint8_t)(v << (i & 1 ? 0 : 4));
+            else if (format == 2) d[i] = (uint8_t)v;
+            else { d[2 * i] = (uint8_t)v; d[2 * i + 1] = (uint8_t)(v >> 8); }
+            if (x + i >= cx0 && x + i < cx1 && y + j >= cy0 && y + j < cy1)
+                scaled_model[(y + j) * SW + x + i] = format == 3 ? abgr((int)v) : abgr(my_pal[v]);
+        }
+    psp2dc_stats(&a);
+    for (rows = 0, i = 0; rows < h && i < 500; i++) {
+        n = psp2dc_draw_bitmap_scaled(0, x, y + rows * scale, w, h - rows, format, pic + rows * row, row, scale);
+        CHECK(n >= 0);
+        if (n < 0) return;
+        rows += n;
+        vblank(); psp2dc_update();
+    }
+    until_idle();
+    psp2dc_stats(&b);
+    scaled_sent = b.bytes_out - a.bytes_out;
+    for (rows = 0, i = 0; rows < h * scale && i < 2000; i++) {
+        n = psp2dc_draw_bitmap(1, x, y + rows, w * scale, h * scale - rows, format, big_pic + rows * brow, brow);
+        CHECK(n >= 0);
+        if (n < 0) return;
+        rows += n;
+        vblank(); psp2dc_update();
+    }
+    until_idle();
+    psp2dc_stats(&a);
+    plain_sent = a.bytes_out - b.bytes_out;
+    CHECK(psp2dc_present(0) == 0 && psp2dc_present(1) == 0);
+    until_idle();
+    CHECK(psp->regions[0].w == SW && psp->regions[1].w == SW && psp->screen_bad == 0 && psp->stream_bad == 0);
+    for (i = 0; i < SW * SH; i++) {
+        bad += psp->regions[0].front[i] != psp->regions[1].front[i] || psp->regions[0].front[i] != scaled_model[i];
+        lit += psp->regions[0].front[i] != abgr(0x0841);
+    }
+    CHECK(bad == 0 && lit > 0);
+    printf("    format %d, %dx%d at %d,%d, scale %d%s: %u bytes sent (enlarged here: %u), %d pixels drawn, %d differ\n",
+           format, w, h, x, y, scale, clip ? ", clipped" : "", (unsigned)scaled_sent, (unsigned)plain_sent, lit, bad);
+}
+static void pictures_scaled(void)
+{
+    static uint8_t one[8 * 21], eight[100 * 60];
+    static const int clip[4] = { 20, 15, 150, 100 };
+    psp2dc_caps_t caps;
+    int i, s;
+    for (i = 0; i < (int)sizeof(one); i++) one[i] = (uint8_t)rand();
+    for (i = 0; i < (int)sizeof(eight); i++) eight[i] = (uint8_t)rand();
+    for (i = 0; i < 256; i++) my_pal[i] = (uint16_t)rand();
+    sim_psp_plug(1);
+    psp2dc_init();
+    CHECK(psp2dc_region_create(0, 0, 0, SW, SH) == 0 && psp2dc_region_create(1, SW, 0, SW, SH) == 0);
+    frames(3);
+    /* before the PSP has said what it can: nothing taken yet */
+    CHECK(psp2dc_draw_bitmap_scaled(0, 0, 0, 13, 21, PSP2DC_FMT_1, one, 2, 3) == 0);
+    for (i = 0; i < 60 && !psp2dc_get_caps(&caps); i++) frames(1);
+    CHECK(psp2dc_get_caps(&caps) && caps.level == 6);
+    CHECK(psp2dc_region_palette(0, 0, 256, my_pal) == 0 && psp2dc_region_palette(1, 0, 256, my_pal) == 0);
+    for (s = 1; s <= 3; s++) {
+        scaled_case(PSP2DC_FMT_1, 13, 21, 5 + s, 7, s, NULL, one);                 /* 1 bit, rows of 2 bytes */
+        scaled_case(PSP2DC_FMT_8, 37, 23, 3, 2 * s, s, NULL, eight);              /* 8 bits */
+    }
+    scaled_case(PSP2DC_FMT_8, 100, 60, 20, 30, 2, NULL, eight);                  /* in several records */
+    scaled_case(PSP2DC_FMT_8, 37, 23, -20, -10, 3, NULL, eight);                 /* over the region's top left */
+    scaled_case(PSP2DC_FMT_1, 13, 21, SW - 20, SH - 40, 3, NULL, one);           /* over its bottom right */
+    scaled_case(PSP2DC_FMT_8, 37, 23, 10, 5, 3, clip, eight);                   /* cut by a clip rectangle */
+    scaled_case(PSP2DC_FMT_4, 20, 30, 140, 90, 5, clip, eight);
+    scaled_case(PSP2DC_FMT_565, 20, 10, -7, 250, 4, NULL, eight);
+    /* scale 1 as the record itself (the library sends a plain BLIT for it) */
+    {
+        uint8_t d[11 + 4] = { 0, 2, 0, 3, 0, 4, 0, 1, 0, PSP2DC_FMT_8, 1, 0xE0, 0x1C, 0x03, 0xFF };
+        CHECK(psp2dc_record(PSP2DC_REC_BLIT_SCALED, d, sizeof(d)) == 0 && psp2dc_present(0) == 0);
+        until_idle();
+        CHECK(psp->regions[0].front[3 * SW + 2] == abgr(my_pal[0xE0]) && psp->regions[0].front[3 * SW + 5] == abgr(my_pal[0xFF]));
+    }
+    /* what cannot be */
+    CHECK(psp2dc_draw_bitmap_scaled(0, 0, 0, 13, 21, PSP2DC_FMT_1, one, 2, 0) == -1);
+    CHECK(psp2dc_draw_bitmap_scaled(0, 0, 0, 13, 21, PSP2DC_FMT_1, one, 2, 9) == -1);
+    CHECK(psp2dc_draw_bitmap_scaled(2, 0, 0, 13, 21, PSP2DC_FMT_1, one, 2, 2) == -1);
+    {   /* and on the PSP: a scale of 0 or 9 is a bad record, nothing drawn */
+        uint8_t d[11 + 1] = { 0, 0, 0, 0, 0, 1, 0, 1, 0, PSP2DC_FMT_8, 9, 0xFF };
+        unsigned was = psp->screen_bad;
+        CHECK(psp2dc_record(PSP2DC_REC_BLIT_SCALED, d, sizeof(d)) == 0);
+        d[10] = 0;
+        CHECK(psp2dc_record(PSP2DC_REC_BLIT_SCALED, d, sizeof(d)) == 0);
+        until_idle();
+        CHECK(psp->screen_bad == was + 2);
+        ((Comp *)psp)->screen_bad = was;
+    }
+    /* a PSP whose application is older (level 5): the program is told, and nothing goes */
+    sim_psp_level(5);
+    sim_psp_plug(0); frames(5); sim_psp_plug(1);
+    for (i = 0; i < 60 && !psp2dc_get_caps(&caps); i++) frames(1);
+    CHECK(psp2dc_get_caps(&caps) && caps.level == 5);
+    until_idle();                          /* (the new session's start, sent again: its regions and palettes) */
+    {
+        unsigned records = psp->records;
+        CHECK(psp2dc_draw_bitmap_scaled(0, 0, 0, 13, 21, PSP2DC_FMT_1, one, 2, 3) == PSP2DC_NOT_SUPPORTED);
+        CHECK(psp2dc_draw_bitmap_scaled(0, 0, 0, 13, 21, PSP2DC_FMT_1, one, 2, 1) == 21);   /* scale 1: a BLIT */
+        until_idle();
+        CHECK(psp->records == records + 1);
+    }
+    sim_psp_level(0);
 }
 
 /* ---- focus ---- */
@@ -1033,6 +1179,7 @@ static const struct { const char *name, *what; void (*run)(void); } scenarios[] 
     { "screen-faults", "the screen through everything at once, 100000 frames", screen_faults },
     { "pictures",   "a palette, bitmaps in every format, sprites: pixel for pixel", pictures },
     { "pictures-faults", "pictures through everything at once, 60000 frames", pictures_faults },
+    { "pictures-scaled", "bitmaps enlarged on the PSP: as sent enlarged, pixel for pixel; clipped; an older PSP", pictures_scaled },
     { "focus",      "the PSP's buttons a program takes: sent, sent again, never SELECT", focus_test },
     { "leftovers",  "a program started on a PSP another has used: its rows and buttons gone", leftovers },
     { "card-read",  "the memory card's block read, as KallistiOS checks its reply", card_read },

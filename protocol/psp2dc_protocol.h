@@ -432,6 +432,9 @@ typedef struct {
 #define PSP2DC_REC_DRAWSPRITE 0x29  /* region (1), sprite (1), x (2), y (2), keyed (1), key (2): the sprite
                                      * drawn, in the region's palette; keyed 1: pixels equal to key (an
                                      * index, or with RGB565 a colour) are left out */
+#define PSP2DC_REC_BLIT_SCALED 0x2A /* Psp2dcCompRect, format (1), scale (1: 1 to 8), then h rows of w pixels:
+                                     * as BLIT, each pixel drawn scale x scale from x, y on (CAPS level 6) */
+#define PSP2DC_SCALE_MAX 8
 #define PSP2DC_FMT_1    0     /* 1 bit a pixel, the top bit first: palette entries 0 and 1 */
 #define PSP2DC_FMT_4    1     /* 4 bits a pixel, the high half first */
 #define PSP2DC_FMT_8    2     /* a byte a pixel */
@@ -484,7 +487,7 @@ typedef struct {
 } __attribute__((packed)) Psp2dcCompWidget;
 typedef struct {
     uint8_t level;        /* 2: the screen; 3: pictures too (and the two fields after formats); 4: files;
-                           * 5: FOCUS */
+                           * 5: FOCUS; 6: BLIT_SCALED */
     uint8_t widgets;      /* PSP2DC_WIDGETS */
     uint8_t regions;      /* PSP2DC_REGIONS */
     uint8_t text_max;     /* PSP2DC_WIDGET_TEXT_MAX */

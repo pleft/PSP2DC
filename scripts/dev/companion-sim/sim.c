@@ -18,6 +18,7 @@ unsigned sceKernelGetSystemTimeLow(void) { return exchanges * 16667u; }
 
 #define TX_SIZE 1280                       /* psp2dc_host.c's PSP2DC_TX_SIZE */
 static int plugged, reset_due, fail_next;
+static int level;                          /* the level the PSP's CAPS say (0: its own) */
 static unsigned buttons, buttons_sent = ~0u;
 static FILE *stream_log;
 void sim_psp_log(FILE *f) { stream_log = f; }
@@ -154,7 +155,10 @@ void sim_usb(void)
     if (g_comp.last_us && sceKernelGetSystemTimeLow() - g_comp.last_us < 3000000) {
         unsigned char ev[PSP2DC_COMP_EVENT_MAX];
         int len;
-        while ((len = comp_event_take(ev)) > 0) vmu_companion_put(ev, (uint32_t)len);
+        while ((len = comp_event_take(ev)) > 0) {
+            if (level && ev[0] == PSP2DC_REC_CAPS) ev[sizeof(Psp2dcCompRecord)] = (unsigned char)level;
+            vmu_companion_put(ev, (uint32_t)len);
+        }
         if (buttons != buttons_sent) {
             ev[0] = PSP2DC_REC_BUTTONS; ev[1] = 4; ev[2] = 0;
             ev[3] = (unsigned char)buttons; ev[4] = (unsigned char)(buttons >> 8);
@@ -183,6 +187,7 @@ void sim_psp_plug(int in)
     up_len = 0;                            /* (what was on its way is gone with the link) */
 }
 void sim_psp_buttons(unsigned b) { buttons = b; }
+void sim_psp_level(int n) { level = n; }
 const void *sim_psp_page(void) { return &g_comp; }
 void sim_adapter_stats(uint32_t out[4]) { vmu_companion_stats(out); }
 
@@ -280,6 +285,7 @@ int sim_emulator(const uint8_t *in, int in_bytes, uint8_t *out, int *out_bytes)
         no_psp = getenv("PSP2DC_SIM_NO_PSP") != NULL;
         if ((s = getenv("PSP2DC_SIM_MAX_WORDS"))) max_words = atoi(s);
         if ((s = getenv("PSP2DC_SIM_UP")) && atoi(s) > 0) sim_psp_up_budget((unsigned)atoi(s));
+        if ((s = getenv("PSP2DC_SIM_LEVEL"))) sim_psp_level(atoi(s));
         if (!no_psp) sim_psp_plug(1);
     }
     *out_bytes = 0;
