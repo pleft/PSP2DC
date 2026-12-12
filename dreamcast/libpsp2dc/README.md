@@ -64,6 +64,36 @@ The PSP can be unplugged, its application started again, its link reset. Each ti
 
 **What the PSP can do** (`psp2dc_get_caps`): its answer shortly after each new session: the level, the screen's size, how many widgets, regions and sprites, the files' limit.
 
+## The frame rate and memory on the PSP
+
+`psp2dc_stats.c` and `psp2dc_stats.h`, beside the library, show a program's numbers on the PSP, read from KallistiOS twice a second:
+
+| Row | What it is |
+|---|---|
+| FPS | frames the PowerVR driver finished in a second, and a frame's time |
+| RAM | the heap in use, of what the heap can grow to |
+| VRAM | texture memory in use, of the 8 MB |
+| SRAM | sound memory outside the largest free block, of the 2 MB |
+| VTX | the vertex buffer's bytes last frame, of the most in any frame |
+
+A program that uses nothing else of the library calls one function, once, after KallistiOS is up:
+
+```c
+#include "psp2dc_stats.h"
+
+psp2dc_stats_auto();
+```
+
+It finds the adapter and runs the monitor from a thread of its own; the main loop needs nothing.
+
+A program that calls `psp2dc_update()` itself must not use that: the library is not made for two threads. It calls `psp2dc_stats_show(PSP2DC_STATS_FULL)` or `psp2dc_stats_show(PSP2DC_STATS_STRIP)` once, and `psp2dc_stats_frame()` each frame beside its `psp2dc_update()`. The full layout fills the screen; the strip is two lines of text under y = 248, for a program with a PSP screen of its own. `psp2dc_stats_hide()` takes it away.
+
+- **Its widgets** are ids 58 to 63 (`PSP2DC_STATS_WIDGET`): the program's own stay under 58 while it shows. It makes no region.
+- **Dashes** stand where there is nothing to read: FPS, VRAM and VTX without the PowerVR driver, VTX for a program that draws without the driver's vertex buffer, SRAM without the sound driver.
+- **It works with every PSP application** that draws widgets (level 2).
+
+`dreamcast/stats` is a program that does only this (`build/psp2dc_stats.cdi`); its controller takes memory and textures and draws more, so the numbers move.
+
 ## Limits
 
 | What | Limit |

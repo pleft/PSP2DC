@@ -166,7 +166,8 @@ scripts/build-dreamcast.sh
 
 The results are disc images for GDEMU: `build/psp2dc_test.cdi`, which
 measures what the path carries, `build/psp2dc_demo.cdi`, a small game
-with its dashboard on the PSP, and the library's tutorial in `build/tutorial/`
+with its dashboard on the PSP, `build/psp2dc_stats.cdi`, a program's frame
+rate and memory on the PSP, and the library's tutorial in `build/tutorial/`
 (seven steps, from hello to save).
 
 ## Using it
