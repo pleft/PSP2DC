@@ -23,13 +23,14 @@
  * them for SRAM.
  *
  * Its widgets are ids PSP2DC_STATS_WIDGET to 63: the program's own stay
- * under PSP2DC_STATS_WIDGET while it shows. It makes no region.
+ * under PSP2DC_STATS_WIDGET while it shows. It makes no region. After the
+ * program's psp2dc_screen_reset() it makes its widgets again by itself.
  */
 #ifndef PSP2DC_STATS_H
 #define PSP2DC_STATS_H
 
 #define PSP2DC_STATS_FULL   0    /* the whole screen: FPS in large, a bar for each memory */
-#define PSP2DC_STATS_STRIP  1    /* two lines of text along the bottom, under y = 248 */
+#define PSP2DC_STATS_STRIP  1    /* two lines of text along the bottom, from y = 248, over what is there */
 
 #define PSP2DC_STATS_WIDGET 58   /* its first widget */
 

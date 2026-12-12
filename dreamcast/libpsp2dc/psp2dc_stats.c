@@ -26,6 +26,8 @@ static uint64_t first_ms;      /* 0: the PowerVR driver was not there at the las
 static kthread_t *thread;
 static volatile int thread_run;
 
+static void make(void);
+
 /* a bar's value and range, in KB */
 static void bar(int id, int have, uint32_t used, uint32_t of)
 {
@@ -56,6 +58,8 @@ static void sample(uint64_t now)
     uint32_t ram, ram_of, vram = 0, sram_free = snd_mem_available(), sram, vtx = 0, vtx_of = 0;
     int have_sram = sram_free > 0 && sram_free <= SRAM_SIZE, tenths = -1;
 
+    /* the program's psp2dc_screen_reset() took the widgets with its own: made again */
+    if (psp2dc_widget_set_u32(W_FPS, 0) < 0) make();
     heap(&ram, &ram_of);
     sram = have_sram ? SRAM_SIZE - sram_free : 0;
     if (pvr) {
@@ -105,21 +109,26 @@ static void sample(uint64_t now)
     }
 }
 
-void psp2dc_stats_show(int layout)
+static void make(void)
 {
-    int i;
-    if (shown) for (i = 0; i < WIDGETS; i++) psp2dc_widget_remove(PSP2DC_STATS_WIDGET + i);
-    layout_now = layout == PSP2DC_STATS_STRIP ? PSP2DC_STATS_STRIP : PSP2DC_STATS_FULL;
     if (layout_now == PSP2DC_STATS_FULL) {
         psp2dc_widget_create(W_FPS, PSP2DC_WIDGET_LABEL, PSP2DC_WF_BIG | PSP2DC_WF_PANEL, 12, 10, 456, 32, "FPS --");
         psp2dc_widget_create(W_RAM, PSP2DC_WIDGET_BAR, 0, 12, 58, 456, 36, "RAM (KB)");
         psp2dc_widget_create(W_VRAM, PSP2DC_WIDGET_BAR, 0, 12, 110, 456, 36, "VRAM (KB)");
         psp2dc_widget_create(W_SRAM, PSP2DC_WIDGET_BAR, 0, 12, 162, 456, 36, "SRAM (KB)");
         psp2dc_widget_create(W_VTX, PSP2DC_WIDGET_BAR, 0, 12, 214, 456, 36, "VTX (KB, of the most in a frame)");
-    } else {
-        psp2dc_widget_create(W_FPS, PSP2DC_WIDGET_LABEL, 0, 4, 250, 472, 10, "FPS --");
-        psp2dc_widget_create(W_RAM, PSP2DC_WIDGET_LABEL, 0, 4, 261, 472, 10, "");
+    } else {   /* a panel behind each line: the strip may lie over what the program shows there */
+        psp2dc_widget_create(W_FPS, PSP2DC_WIDGET_LABEL, PSP2DC_WF_PANEL, 0, 248, 480, 12, "FPS --");
+        psp2dc_widget_create(W_RAM, PSP2DC_WIDGET_LABEL, PSP2DC_WF_PANEL, 0, 260, 480, 12, "");
     }
+}
+
+void psp2dc_stats_show(int layout)
+{
+    int i;
+    if (shown) for (i = 0; i < WIDGETS; i++) psp2dc_widget_remove(PSP2DC_STATS_WIDGET + i);
+    layout_now = layout == PSP2DC_STATS_STRIP ? PSP2DC_STATS_STRIP : PSP2DC_STATS_FULL;
+    make();
     shown = 1;
     last_ms = first_ms = 0;
 }

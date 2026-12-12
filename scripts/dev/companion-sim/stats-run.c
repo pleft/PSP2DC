@@ -101,6 +101,12 @@ int main(int argc, char **argv)
     CHECK(!widget(W + 2)->used && !widget(W + 4)->used);
     save(argv[1], "stats-strip.bmp");
 
+    /* the program resets the screen: the strip is back at the next look */
+    psp2dc_screen_reset();
+    psp2dc_widget_create(0, PSP2DC_WIDGET_LABEL, 0, 300, 2, 170, 10, "the program's own");
+    run(2, 60);
+    CHECK(text_is(W, "FPS 60.0  16.6 ms  RAM 42%"));
+
     psp2dc_stats_hide();
     run(1, 60);
     CHECK(!widget(W)->used && !widget(W + 1)->used);

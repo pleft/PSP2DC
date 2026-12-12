@@ -86,7 +86,7 @@ psp2dc_stats_auto();
 
 It finds the adapter and runs the monitor from a thread of its own; the main loop needs nothing.
 
-A program that calls `psp2dc_update()` itself must not use that: the library is not made for two threads. It calls `psp2dc_stats_show(PSP2DC_STATS_FULL)` or `psp2dc_stats_show(PSP2DC_STATS_STRIP)` once, and `psp2dc_stats_frame()` each frame beside its `psp2dc_update()`. The full layout fills the screen; the strip is two lines of text under y = 248, for a program with a PSP screen of its own. `psp2dc_stats_hide()` takes it away.
+A program that calls `psp2dc_update()` itself must not use that: the library is not made for two threads. It calls `psp2dc_stats_show(PSP2DC_STATS_FULL)` or `psp2dc_stats_show(PSP2DC_STATS_STRIP)` once, and `psp2dc_stats_frame()` each frame beside its `psp2dc_update()`. The full layout fills the screen; the strip is two lines of text from y = 248 down, over whatever the program shows there, for a program with a PSP screen of its own. After the program's `psp2dc_screen_reset()` the monitor makes its widgets again by itself. `psp2dc_stats_hide()` takes it away.
 
 - **Its widgets** are ids 58 to 63 (`PSP2DC_STATS_WIDGET`): the program's own stay under 58 while it shows. It makes no region.
 - **Dashes** stand where there is nothing to read: FPS, VRAM and VTX without the PowerVR driver, VTX for a program that draws without the driver's vertex buffer, SRAM without the sound driver.
