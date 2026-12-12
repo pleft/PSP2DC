@@ -38,7 +38,7 @@ rm -rf "$OUT" "$OUT.zip"
 mkdir -p "$OUT/psp/PSP/GAME/PSP2DC" "$OUT/adapter" "$OUT/dreamcast/tutorial" "$OUT/licences"
 cp dist/PSP2DC/EBOOT.PBP dist/PSP2DC/psp2dc_app.prx dist/PSP2DC/pspexp_usb.prx "$OUT/psp/PSP/GAME/PSP2DC/"
 cp "$UF2" "$OUT/adapter/psp2dc_rp2040zero-$V.uf2"
-cp build/psp2dc_demo.cdi build/psp2dc_test.cdi "$OUT/dreamcast/"
+cp build/psp2dc_demo.cdi build/psp2dc_test.cdi build/psp2dc_stats.cdi "$OUT/dreamcast/"
 cp build/tutorial/*.cdi "$OUT/dreamcast/tutorial/"
 
 cp LICENSE "$OUT/licences/LICENSE.txt"
@@ -53,7 +53,8 @@ psp/        Copy the PSP folder onto the PSP's Memory Stick (it holds
 adapter/    The RP2040-Zero's firmware: hold BOOT while plugging the board into
             a computer and copy the .uf2 onto the drive that appears.
 dreamcast/  For homebrew developers: disc images (GDEMU and the like) of the
-            companion's demo, its test and the library's tutorial, step by step.
+            companion's demo, its test, the frame rate and memory monitor's example
+            and the library's tutorial, step by step.
 licences/   PSP2DC's licence (MIT) and those of what it is built from
             (THIRD_PARTY.txt says which is which).
 

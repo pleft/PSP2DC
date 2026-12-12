@@ -14,7 +14,7 @@ GIT_REPOSITORY =    https://github.com/pleft/PSP2DC.git
 GIT_TAG =           v1.0.1
 
 TARGET =            libpsp2dc.a
-INSTALLED_HDRS =    dreamcast/libpsp2dc/psp2dc.h dreamcast/libpsp2dc/psp2dc_stats.h protocol/psp2dc_protocol.h
+INSTALLED_HDRS =    dreamcast/libpsp2dc/psp2dc.h protocol/psp2dc_protocol.h
 HDR_INSTDIR =       psp2dc
 
 # KOS Distributed extras (to be copied into the build tree)

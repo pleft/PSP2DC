@@ -1,5 +1,19 @@
 # Release notes
 
+## 1.1.0 (not yet released)
+
+Three changes for homebrew developers, all in the companion. The controller, the VMU, memory cards and the keyboard are as they were, and so is the adapter's firmware but for its version.
+
+- **A program's frame rate and memory on the PSP.** `psp2dc_stats.c`, beside the library, shows the frames a second, the heap, texture memory, sound memory and the vertex buffer: a full screen of bars, or two lines under a game's own PSP screen. One call is enough for a program that uses nothing else of the library. `psp2dc_stats.cdi` is its example.
+- **A picture drawn enlarged.** `psp2dc_draw_bitmap_scaled()` sends a small picture and the PSP draws each pixel 1 to 8 times as large. It needs this release's PSP application; an older one answers "not supported".
+- **Fix: some pictures never finished.** A sprite or bitmap whose rows came to the last three bytes of a record (66 pixels wide at a byte a pixel, for one) was refused every frame. A program that widened such pictures against this no longer needs to.
+
+A program built with the 1.0.1 library works with this PSP application as it did.
+
+**The library as a kos-ports port** is kept in this repository (`dreamcast/kos-ports/libpsp2dc`): copied into `kos-ports` and installed there.
+
+**Updating:** copy the new `PSP` folder onto the Memory Stick and the new `.uf2` onto the adapter. Cards and settings stay as they are.
+
 ## 1.0.1 (2026-11-27)
 
 Two fixes in the adapter's firmware. The PSP application is as it was but for its version.

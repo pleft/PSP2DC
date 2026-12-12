@@ -661,7 +661,7 @@ The reference application should also measure Maple throughput, message latency,
 
 **Milestone:** PSP2DC Companion becomes a reusable, documented extension for Dreamcast homebrew development.
 
-**Status:** prepared, not submitted (Appendix G): a kos-ports port that installs and links in the KallistiOS image, the versioning written down. Submitting waits for the project to be public.
+**Status:** a kos-ports port kept in this repository (Appendix G): it installs and links in the KallistiOS image, the versioning written down.
 
 ## 15. Technical Challenges
 
@@ -1183,13 +1183,13 @@ A **driver inside KallistiOS** (its Maple drivers are each a function code, atta
 
 `dreamcast/kos-ports/libpsp2dc/`, in the kos-ports layout:
 
-- `Makefile`: the name, version 1.0, MIT, the repository to clone (`GIT_REPOSITORY`, branch `main`), what is installed (`libpsp2dc.a`; `psp2dc.h` and `psp2dc_protocol.h` under `include/psp2dc/`). 
+- `Makefile`: the name, the version, MIT, the repository to clone (`GIT_REPOSITORY`) and the release of it (`GIT_TAG`), what is installed (`libpsp2dc.a`; `psp2dc.h` and `psp2dc_protocol.h` under `include/psp2dc/`). 
 - `pkg-descr`: a few lines and the project's address.
 - `files/KOSMakefile.mk`: builds `dreamcast/libpsp2dc/psp2dc.c` into `libpsp2dc.a` with kos-ports' own `lib.mk`.
 
 **Checked** in the KallistiOS image (`kazade/dreamcast-sdk`), with the repository cloned from this computer instead of GitHub (`GIT_REPOSITORY=/src`): `make install clean` builds and installs it, and a program with `#include <psp2dc/psp2dc.h>`, linked with `-lpsp2dc` alone, builds.
 
-**To submit, once the project is public:** pin a release (`GIT_TAG`), try the port once from GitHub, and propose it to the kos-ports repository.
+**It is not in the kos-ports repository:** it is installed from this folder, copied into `kos-ports`, and fetches the release it pins (`GIT_TAG`).
 
 ### G.3 Versions
 
