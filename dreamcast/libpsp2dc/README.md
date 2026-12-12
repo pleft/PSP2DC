@@ -94,6 +94,48 @@ A program that calls `psp2dc_update()` itself must not use that: the library is 
 
 `dreamcast/stats` is a program that does only this (`build/psp2dc_stats.cdi`); its controller takes memory and textures and draws more, so the numbers move.
 
+### In a game with a PSP screen of its own
+
+Three lines, behind a build option so that a release is without them:
+
+```c
+psp2dc_init();
+psp2dc_stats_show(PSP2DC_STATS_STRIP);   /* once, after psp2dc_init() */
+
+/* each frame */
+psp2dc_stats_frame();                    /* beside the game's own psp2dc_update() */
+psp2dc_update();
+```
+
+The strip's two lines read, for example:
+
+```
+FPS 59.9  16.6 ms  RAM 80%
+VRAM 92%  SRAM 26%  VTX 200 KB
+```
+
+- **Every percentage is what is in use**, not what is free.
+- **FPS** is the frames of the vertical blanks since the last look, at the blanks' own measured rate, so a steady 60 reads 59.9 or 60.0 and does not move with the moment of the look. The time beside it is one frame's.
+- **VRAM** is the 8 MB less the free texture memory: the frame buffers and the driver's own buffers are in it, so it is well above nothing before a texture is loaded.
+- **The strip covers** the bottom 24 pixels of the game's screen, regions too.
+
+### Without KallistiOS
+
+`psp2dc_stats.c` reads only these names, so a program on other libraries gives them from its own and compiles the file as it is:
+
+| Name | What the monitor takes from it |
+|---|---|
+| `pvr_get_stats()` | `frame_count`, `vbl_count`, `vtx_buffer_used`, `vtx_buffer_used_max`; 0 for "there" |
+| `pvr_mem_available()` | free texture memory, in bytes |
+| `snd_mem_available()` | free sound memory, in bytes; 0 for "not known" |
+| `mallinfo()` | `uordblks` (given out) and `fordblks` (free) |
+| `sbrk(0)`, `_arch_mem_top`, `THD_KERNEL_STACK_SIZE` | what the heap can still grow by; equal values for a heap of a fixed size |
+| `timer_ms_gettime64()` | milliseconds |
+| `thd_create()`, `thd_join()`, `thd_sleep()` | only `psp2dc_stats_auto()` and `psp2dc_stats_hide()` use them |
+| `snprintf()` | |
+
+It divides 64-bit numbers, which takes `__udivdi3` of libgcc.
+
 ## Limits
 
 | What | Limit |
