@@ -1,6 +1,6 @@
 # Port Metadata
 PORTNAME =          libpsp2dc
-PORTVERSION =       1.0.1
+PORTVERSION =       1.1.0
 
 MAINTAINER =        pleft
 LICENSE =           MIT
@@ -11,10 +11,10 @@ DEPENDENCIES =
 
 # The PSP2DC repository; the library is dreamcast/libpsp2dc in it.
 GIT_REPOSITORY =    https://github.com/pleft/PSP2DC.git
-GIT_TAG =           v1.0.1
+GIT_TAG =           v1.1.0
 
 TARGET =            libpsp2dc.a
-INSTALLED_HDRS =    dreamcast/libpsp2dc/psp2dc.h protocol/psp2dc_protocol.h
+INSTALLED_HDRS =    dreamcast/libpsp2dc/psp2dc.h dreamcast/libpsp2dc/psp2dc_stats.h protocol/psp2dc_protocol.h
 HDR_INSTDIR =       psp2dc
 
 # KOS Distributed extras (to be copied into the build tree)
