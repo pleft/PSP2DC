@@ -2,6 +2,7 @@
 # with the same compiler a release is tried with, and put together as a release would be
 # (scripts/make-release.sh --pack). Releases are release.yml's (docs/releasing.md).
 # The tests of scripts/dev run on the maintainer's machine: they need a macOS linker.
+# scripts/check-port.sh runs here too: the kos-ports port against the release it pins.
 name: build
 
 on:
@@ -23,6 +24,14 @@ env:
   PSP2DC_RELEASE: ${{ inputs.release }}
 
 jobs:
+  port:
+    name: The kos-ports port names only files of the release it fetches
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: scripts/check-port.sh
+
   psp:
     name: PSP application
     runs-on: ubuntu-24.04

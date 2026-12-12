@@ -6,6 +6,7 @@ set -e
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 SIM="$ROOT/scripts/dev/companion-sim"
 OUT="$ROOT/build/companion-sim"
+"$ROOT/scripts/check-port.sh"
 "$SIM/build.sh" "$OUT"
 cc -O1 -g -Wall -I "$SIM/stubs" -I "$SIM" -I "$ROOT/protocol" -I "$ROOT/dreamcast/libpsp2dc" \
    -o "$OUT/test" "$SIM/test.c" "$ROOT/dreamcast/libpsp2dc/psp2dc.c" "$OUT/libpsp2dcsim.a"
