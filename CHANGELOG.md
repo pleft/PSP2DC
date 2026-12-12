@@ -1,6 +1,6 @@
 # Release notes
 
-## 1.1.0 (not yet released)
+## 1.1.0 (2026-12-12)
 
 Three changes for homebrew developers, all in the companion. The controller, the VMU, memory cards and the keyboard are as they were, and so is the adapter's firmware but for its version.
 

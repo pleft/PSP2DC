@@ -115,7 +115,7 @@ everything built:
 - `adapter/`: the RP2040-Zero's firmware. Hold BOOT while plugging the board
   into a computer and copy the `.uf2` onto the drive that appears.
 - `dreamcast/`: disc images for homebrew developers (the companion's demo,
-  its test, the library's tutorial step by step).
+  its test, the monitor's example, the library's tutorial step by step).
 
 The PSP application and the adapter's firmware must be of the same release
 (Settings > Details on the PSP says which it is). How a release is made:
