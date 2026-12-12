@@ -61,6 +61,7 @@ check step4-drawing "screen: the program's, 0 bad records"
 # 5: the hero walks onto two coins
 PICTURE=1 run step5-pictures 100:LEFT 120:DOWN 140:DOWN 160:LEFT 180:LEFT 200:RIGHT 220:RIGHT 240:RIGHT 260:RIGHT 280:RIGHT
 check step5-pictures "region 0: 16,40 224x176"
+check step5-pictures "region 1: 256,88 128x128"
 check step5-pictures "value 2 of 0 \"Coins\""
 check step5-pictures "screen: the program's, 0 bad records"
 

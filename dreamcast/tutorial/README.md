@@ -10,7 +10,7 @@ The library's reference is [../libpsp2dc/README.md](../libpsp2dc/README.md); `ps
 | [2: buttons](step2-buttons/main.c) | Reading what the PSP sends: its buttons, and what it can do | `psp2dc_poll` `psp2dc_get_caps` |
 | [3: dashboard](step3-dashboard/main.c) | Widgets: made once, then only given values | `psp2dc_widget_create` `_set_u32` `_set_text` `_set_range` `_set_colour` `_remove` `psp2dc_notify` |
 | [4: drawing](step4-drawing/main.c) | Regions you draw into; drawing only what changes; drawing again after the PSP was away; calls that can fail | `psp2dc_region_create` `psp2dc_draw_rect` `_draw_line` `_draw_text` `psp2dc_region_clip` `psp2dc_present` |
-| [5: pictures](step5-pictures/main.c) | Artwork: a palette, sprites, a bitmap; turning a PNG into C | `psp2dc_region_palette` `psp2dc_sprite_create` `psp2dc_sprite_ready` `psp2dc_draw_sprite` `psp2dc_draw_bitmap` |
+| [5: pictures](step5-pictures/main.c) | Artwork: a palette, sprites, a bitmap; turning a PNG into C | `psp2dc_region_palette` `psp2dc_sprite_create` `psp2dc_sprite_ready` `psp2dc_draw_sprite` `psp2dc_draw_bitmap` `psp2dc_draw_bitmap_scaled` |
 | [6: input](step6-input/main.c) | A menu on the PSP worked with the PSP's buttons, without pressing the game's controller | `psp2dc_focus` |
 | [7: save](step7-save/main.c) | Files on the Memory Stick: operations that run over several frames | `psp2dc_files` `psp2dc_file_write` `_read` `_delete` `_list` `psp2dc_files_free` `psp2dc_file_status` |
 
@@ -22,7 +22,7 @@ After the seven, [`../demo`](../demo/main.c) is a small game that uses steps 1 t
 |---|---|
 | ![Step 3 on the PSP: a title, a frame counter, a full red bar, a lit light and a list with its third line marked](../../docs/images/tutorial-step3.png) | ![Step 4 on the PSP: a green grid in a frame with a yellow dot and its position as text](../../docs/images/tutorial-step4.png) |
 | **5: pictures** | **6: input** |
-| ![Step 5 on the PSP: a field of grass tiles with coins and a small hero, a strip of colour under it, and a coin counter](../../docs/images/tutorial-step5.png) | ![Step 6 on the PSP: "MENU OPEN" over a list with its third line marked, and "Picked: Torch"](../../docs/images/tutorial-step6.png) |
+| ![Step 5 on the PSP: a field of grass tiles with coins and a small hero, a strip of colour under it, a coin counter, and the hero again 8 times as large](../../docs/images/tutorial-step5.png) | ![Step 6 on the PSP: "MENU OPEN" over a list with its third line marked, and "Picked: Torch"](../../docs/images/tutorial-step6.png) |
 
 Steps 1, 2 and 7 show rows of text on the PSP and their results on the television.
 

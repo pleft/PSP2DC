@@ -9,11 +9,13 @@
  *   psp2dc_sprite_ready()     ... has all of it arrived?
  *   psp2dc_draw_sprite()      draw it anywhere, 12 bytes each time
  *   psp2dc_draw_bitmap()      pixels straight into a region, in pieces
+ *   psp2dc_draw_bitmap_scaled()   a small bitmap, made large by the PSP
  *   dreamcast/tools/psp2dc-image.py   a PNG as C, for all of the above
  *
  * YOU SEE (PSP)  a field of grass tiles with coins on it, a hero the d-pad
  * moves from tile to tile, and under the field a strip of colour that the
- * program computed and sent as a bitmap.
+ * program computed and sent as a bitmap. Beside the field, the hero once
+ * more, 8 times as large.
  *
  * TRY  The d-pad: walk over the coins.
  *
@@ -32,6 +34,10 @@
  * A bitmap is sent in full each time: use it for a picture drawn once. At
  * 59 KB a second a full 240 x 240 picture in 8 bits takes about a second.
  *
+ * A LARGE PICTURE FROM A SMALL ONE  psp2dc_draw_bitmap_scaled() sends a
+ * bitmap's own pixels and the PSP draws each of them 2 x 2 up to 8 x 8. The
+ * hero at 128 x 128 costs what it costs at 16 x 16: 128 bytes, not 8 KB.
+ *
  * NEXT  Step 6 takes some of the PSP's buttons for a menu on the PSP.
  */
 #include <kos.h>
@@ -48,6 +54,9 @@ KOS_INIT_FLAGS(INIT_DEFAULT);
 #define RW (COLS * TILE)           /* 224 */
 #define STRIP 16                   /* the bitmap's height, under the field */
 #define RH (ROWS * TILE + STRIP)   /* 176 */
+#define BIG 1                      /* a second region, beside the field: the hero, large */
+#define BIG_SCALE 8
+#define BIG_W (TILE * BIG_SCALE)    /* 128 */
 
 enum { S_GRASS, S_COIN, S_HERO };  /* our sprite ids (0 to 63): the three pictures of art.png */
 
@@ -79,6 +88,7 @@ int main(int argc, char **argv)
     int session = -1;              /* the session the field was drawn for */
     int next_tile = 0;             /* drawing the field: the tile to go on with */
     int strip_rows = 0;            /* drawing the bitmap: rows that have gone */
+    int big_rows = 0;              /* drawing the large hero: rows that have gone */
     int score = 0, i, j;
     unsigned last = 0;
     (void)argc; (void)argv;
@@ -92,6 +102,7 @@ int main(int argc, char **argv)
     for (j = 0; j < STRIP; j++) for (i = 0; i < RW; i++) strip[j][i] = (uint8_t)(16 + i * 240 / RW);
 
     psp2dc_region_create(R, 16, 40, RW, RH);
+    psp2dc_region_create(BIG, 256, 88, BIG_W, BIG_W);
     psp2dc_widget_create(0, PSP2DC_WIDGET_LABEL, PSP2DC_WF_BIG, 16, 8, 240, 24, "COIN FIELD");
     psp2dc_widget_create(1, PSP2DC_WIDGET_NUMBER, PSP2DC_WF_PANEL | PSP2DC_WF_BIG, 256, 40, 208, 32, "Coins");
 
@@ -105,6 +116,8 @@ int main(int argc, char **argv)
         for (i = 0; i < 14; i++) pal[i] = art_palette[i];
         for (i = 16; i < 256; i++) pal[i] = PSP2DC_RGB565(255 - (i - 16), 60, i - 16);   /* red to blue */
         while (psp2dc_region_palette(R, 0, 256, pal) != 0) { vid_waitvbl(); psp2dc_update(); }
+        /* the second region has a palette of its own: art.png's colours again */
+        while (psp2dc_region_palette(BIG, 0, 14, pal) != 0) { vid_waitvbl(); psp2dc_update(); }
     }
 
     /* SPRITES: (id, width, height, format, pixels, stride). The pixels are NOT copied: the
@@ -142,6 +155,7 @@ int main(int argc, char **argv)
             session = psp2dc_session();
             next_tile = 0;
             strip_rows = 0;
+            big_rows = 0;
             shown_x = -1;
         }
 
@@ -163,6 +177,26 @@ int main(int argc, char **argv)
             if (went > 0) strip_rows += went;
             if (strip_rows < STRIP) continue;
         }                                        /* (shown by the present below: shown_x is -1) */
+
+        /* THE SAME, ENLARGED: one more argument, the scale (1 to 8). We send the hero's 16
+         * rows of 16 pixels (it is the third picture of art.png, 16 bytes into each row) and
+         * the PSP fills 128 x 128 with them. Rows are counted in the picture's own, as with
+         * psp2dc_draw_bitmap, and the next ones go scale pixels further down each.
+         * A PSP application from before 1.1.0 cannot do this: the call then returns
+         * PSP2DC_NOT_SUPPORTED, and we say so instead. (It returns 0 for a moment after each
+         * new session, until the PSP has said what it can do: just try again.) */
+        if (big_rows < TILE) {
+            int went = psp2dc_draw_bitmap_scaled(BIG, 0, big_rows * BIG_SCALE, TILE, TILE - big_rows, ART_FORMAT,
+                                                 art + big_rows * ART_STRIDE + 16, ART_STRIDE, BIG_SCALE);
+            if (went == PSP2DC_NOT_SUPPORTED) {
+                psp2dc_widget_create(2, PSP2DC_WIDGET_LABEL, 0, 256, 88, 208, 12, "(large hero: update the PSP's PSP2DC)");
+                big_rows = TILE;
+            } else if (went > 0) {
+                big_rows += went;
+                if (big_rows == TILE) psp2dc_present(BIG);
+            }
+            if (big_rows < TILE) continue;
+        }
 
         /* THE HERO MOVED: two tiles change, the one left and the one entered. 24 to 48
          * bytes, whatever the artwork's size. */
